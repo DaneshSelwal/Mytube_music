@@ -17,12 +17,9 @@ class SongRepository(private val songDao: SongDao) {
         val validUriSet = uris.toSet()
         val urisToDelete = existingUris.filterNot { it in validUriSet }
 
-        // Chunk deletes to avoid SQLite's 999 parameter limit in IN clause
-        urisToDelete.chunked(900).forEach { chunk ->
-            songDao.deleteSongs(chunk)
-        }
+        if (urisToDelete.isNotEmpty()) songDao.deleteSongsInChunks(urisToDelete)
     }
-    
+
     suspend fun toggleFavorite(uri: String, currentStatus: Boolean) {
         songDao.updateFavorite(uri, !currentStatus)
     }

@@ -29,13 +29,17 @@ class LibraryViewModel(private val repository: SongRepository) : ViewModel() {
     val allSongs: StateFlow<List<Song>> = repository.allSongs
         .stateIn(viewModelScope, SharingStarted.Lazily, emptyList())
 
-    val albums: StateFlow<Map<String, List<Song>>> = allSongs.map { songs ->
-        songs.groupBy { it.album }
-    }.stateIn(viewModelScope, SharingStarted.Lazily, emptyMap())
+    data class ArtistGroup(val name: String, val songs: List<Song>, val albumCount: Int)
 
-    val artists: StateFlow<Map<String, List<Song>>> = allSongs.map { songs ->
-        songs.groupBy { it.artist }
-    }.stateIn(viewModelScope, SharingStarted.Lazily, emptyMap())
+    val albums = allSongs.map { songs ->
+        songs.groupBy { it.album }.toList()
+    }.flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.Lazily, emptyList())
+
+    val artists = allSongs.map { songs ->
+        songs.groupBy { it.artist }.map { (name, tracks) ->
+            ArtistGroup(name, tracks, tracks.mapTo(hashSetOf()) { it.album }.size)
+        }
+    }.flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.Lazily, emptyList())
 
     private val _searchQuery = MutableStateFlow("")
     val searchQuery: StateFlow<String> = _searchQuery.asStateFlow()
@@ -115,14 +119,10 @@ class LibraryViewModel(private val repository: SongRepository) : ViewModel() {
                     if (data != null && data.endsWith(".mp3", ignoreCase = true)) {
                         val fileName = java.io.File(data).nameWithoutExtension
                         
-                        // User requested to figure out singer name from the last part of filename
-                        if (fileName.contains(" - ")) {
-                            val parts = fileName.split(" - ")
-                            if (parts.size >= 2) {
-                                artist = parts.last().trim()
-                                title = parts.dropLast(1).joinToString(" - ").trim()
-                                if (title.startsWith("._")) title = title.removePrefix("._")
-                            }
+                        val separator = fileName.lastArtistSeparator()
+                        if (separator >= 0) {
+                            artist = fileName.substring(separator + 3).trim()
+                            title = fileName.substring(0, separator).trim().removePrefix("._")
                         } else if (fileName.startsWith("._")) {
                             title = fileName.removePrefix("._")
                         }
