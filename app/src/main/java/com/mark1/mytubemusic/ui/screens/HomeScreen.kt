@@ -23,12 +23,8 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.MusicNote
-import androidx.compose.material.icons.filled.Pause
-import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.LightMode
 import androidx.compose.material.icons.filled.DarkMode
-import androidx.compose.material.icons.filled.SkipNext
-import androidx.compose.material.icons.filled.SkipPrevious
 import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionScope
@@ -285,7 +281,7 @@ fun SharedTransitionScope.HomeScreen(
                                 modifier = Modifier.fillMaxSize(),
                                 contentPadding = PaddingValues(bottom = if (currentSong != null) 180.dp else 16.dp, start = 8.dp, end = 8.dp, top = 8.dp)
                             ) {
-                                items(albums.entries.toList(), key = { (album, _) -> album }) { (album, albumSongs) ->
+                                items(albums, key = { (album, _) -> album }) { (album, albumSongs) ->
                                     val artist = albumSongs.firstOrNull()?.artist ?: "Unknown Artist"
                                     AlbumArtistCard(modifier = Modifier.animateItem(), title = album, subtitle = artist, song = albumSongs.firstOrNull()) {
                                         libraryViewModel.selectDetail(album, albumSongs)
@@ -300,8 +296,7 @@ fun SharedTransitionScope.HomeScreen(
                                 modifier = Modifier.fillMaxSize(),
                                 contentPadding = PaddingValues(bottom = if (currentSong != null) 180.dp else 16.dp, start = 8.dp, end = 8.dp, top = 8.dp)
                             ) {
-                                items(artists.entries.toList(), key = { (artist, _) -> artist }) { (artist, artistSongs) ->
-                                    val albumCount = artistSongs.map { it.album }.distinct().size
+                                items(artists, key = { (artist, _) -> artist }) { (artist, artistSongs, albumCount) ->
                                     AlbumArtistCard(modifier = Modifier.animateItem(), title = artist, subtitle = "$albumCount Album(s)", song = artistSongs.firstOrNull(), badge = "Artist") {
                                         libraryViewModel.selectDetail(artist, artistSongs)
                                         onNavigateToDetail()
